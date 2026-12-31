@@ -1,0 +1,32 @@
+# Setup
+
+What works today: **submit a bug** (backend only).
+
+```
+upload ZIP + bug description -> checks -> Java Maven? -> clean copy -> run saved as 'queued'
+```
+
+You need Python 3.12 or newer and Docker.
+
+## Install (once)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+docker compose up -d               # starts PostgreSQL and creates the tables
+```
+
+## Test
+
+```bash
+pytest
+```
+
+## Try it
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000/docs and use `POST /runs` with a ZIP of a Maven project.

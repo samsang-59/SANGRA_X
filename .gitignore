@@ -3,3 +3,4 @@ __pycache__/
 runs/
 .env
 .github/modernize/
+.pytest_cache/

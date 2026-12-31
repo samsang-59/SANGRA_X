@@ -16,15 +16,16 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 
 ## Stage 1: the core fix flow (one user)
 
-### Feature 1: Submit a bug  (in progress)
-- [ ] Project setup and tests
-- [ ] Install packages
-- [ ] Start the database
-- [ ] Repository: `get_open_run`, `create_run`, `delete_run`
-- [ ] Service: `submit_bug` (open run check, safe unzip, Maven check, save run, move files)
-- [ ] All tests pass
+### Feature 1: Submit a bug  (backend done, screen pending)
+- [x] Project setup and tests
+- [x] Python and Docker checked
+- [x] Install packages
+- [x] Start the database
+- [x] Repository: `get_open_run`, `create_run`, `delete_run`
+- [x] Service: `submit_bug` (open run check, safe unzip, Maven check, save run, move files)
+- [x] All tests pass
 - [ ] Screen: upload a folder and write the bug
-- [ ] Debug: bad ZIP, huge upload, double submit, database off
+- [x] Debug: bad ZIP, huge upload, double submit, database off
 
 **Done when:** an uploaded Maven project is saved as a `queued` run.
 
@@ -37,7 +38,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 - [ ] Screen: live steps
 - [ ] Debug: provider down, wrong file name from AI, browser closed, server restart
 
-**Done when:** the screen shows the suspicious place for a bug you deliberately added.
+**Done when:** the screen shows the suspicious place for a bug you planted.
 
 ### Feature 3: Bug test
 - [ ] Run Maven tests in a container (time, CPU, memory limits)
@@ -126,5 +127,5 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 ---
 
 ## Before calling it finished
-- [ ] Evaluation set: deliberately added bugs, count how many are fixed, on each AI provider
+- [ ] Evaluation set: planted bugs, count how many are fixed, on each AI provider
 - [ ] The screen says the code is sent to AI providers

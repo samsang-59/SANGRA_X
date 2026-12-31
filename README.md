@@ -4,7 +4,7 @@ Give it a Java Maven project and a description of a bug. It locates the suspicio
 
 Built to understand how coding agents such as Claude Code and Codex work, by designing and building a small one from first principles.
 
-> **Status:** system design complete. Implementation is in progress, feature by feature (see the [roadmap](docs/Roadmap.md)). This README describes the design; features are not working yet.
+> **Status:** system design complete. The backend of Feature 1 (submit a bug) is built and tested; the AI agents and the screens are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
 
 ## How it works
 
