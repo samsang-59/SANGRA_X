@@ -4,3 +4,5 @@ runs/
 .env
 .github/modernize/
 .pytest_cache/
+node_modules/
+frontend/dist/

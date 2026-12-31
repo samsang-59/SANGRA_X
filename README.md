@@ -4,7 +4,7 @@ Give it a Java Maven project and a description of a bug. It locates the suspicio
 
 Built to understand how coding agents such as Claude Code and Codex work, by designing and building a small one from first principles.
 
-> **Status:** system design complete. The backend of Feature 1 (submit a bug) is built and tested; the AI agents and the screens are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
+> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen; the AI agents are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
 
 ## How it works
 
@@ -34,14 +34,14 @@ A **code director** (plain code, not an LLM) controls the order of steps, checks
 
 ## Tech stack
 
-Python, FastAPI, PostgreSQL (raw SQL with asyncpg), Docker, and LLM APIs (Gemini, then Groq, then OpenRouter as fallbacks).
+Python, FastAPI, PostgreSQL (raw SQL with asyncpg), Docker, and LLM APIs (Gemini, then Groq, then OpenRouter as fallbacks). The screen is React with Vite.
 
 ## Built so far: Feature 1, submit a bug
 
 Upload a zipped Java Maven project with a bug description. It is checked, saved and queued. No AI agent runs yet.
 
 ```
-router -> validators -> controller -> service -> repository -> PostgreSQL
+React screen -> router -> validators -> controller -> service -> repository -> PostgreSQL
                                        unexpected failure -> central error handler
 ```
 
@@ -89,7 +89,7 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ### Not built yet
 
-The screen, login (a temporary user is used), and the AI agents. See the [roadmap](docs/Roadmap.md).
+Login (a temporary user is used) and the AI agents. See the [roadmap](docs/Roadmap.md).
 
 ## Design documents
 

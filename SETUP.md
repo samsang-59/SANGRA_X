@@ -1,6 +1,6 @@
 # Setup
 
-What works today: **submit a bug** (backend only).
+What works today: **submit a bug** (backend and screen).
 
 ```
 upload ZIP + bug description -> checks -> Java Maven? -> clean copy -> run saved as 'queued'
@@ -30,3 +30,15 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000/docs and use `POST /runs` with a ZIP of a Maven project.
+
+## The screen
+
+Needs Node.js 22 or newer. Keep the server above running, then in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.

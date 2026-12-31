@@ -16,7 +16,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 
 ## Stage 1: the core fix flow (one user)
 
-### Feature 1: Submit a bug  (backend done, screen pending)
+### Feature 1: Submit a bug  (done)
 - [x] Project setup and tests
 - [x] Python and Docker checked
 - [x] Install packages
@@ -24,7 +24,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 - [x] Repository: `get_open_run`, `create_run`, `delete_run`
 - [x] Service: `submit_bug` (open run check, safe unzip, Maven check, save run, move files)
 - [x] All tests pass
-- [ ] Screen: upload a folder and write the bug
+- [x] Screen: upload a ZIP and write the bug
 - [x] Debug: bad ZIP, huge upload, double submit, database off
 
 **Done when:** an uploaded Maven project is saved as a `queued` run.
