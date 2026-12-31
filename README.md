@@ -36,6 +36,61 @@ A **code director** (plain code, not an LLM) controls the order of steps, checks
 
 Python, FastAPI, PostgreSQL (raw SQL with asyncpg), Docker, and LLM APIs (Gemini, then Groq, then OpenRouter as fallbacks).
 
+## Built so far: Feature 1, submit a bug
+
+Upload a zipped Java Maven project with a bug description. It is checked, saved and queued. No AI agent runs yet.
+
+```
+router -> validators -> controller -> service -> repository -> PostgreSQL
+                                       unexpected failure -> central error handler
+```
+
+The service returns result codes only; the controller turns them into HTTP replies. All SQL and transactions live in the repository.
+
+### `POST /runs`
+
+Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
+
+| Reply | When |
+|---|---|
+| `201` with `runId` | Run saved as `queued` |
+| `400` | Empty or over 5,000-character description, unreadable ZIP, unsafe paths or links, no `pom.xml` |
+| `409` | A run is already active, or a finished run needs confirmation to be replaced |
+| `413` | ZIP over 20 MB, or over 200 MB or 5,000 files when unzipped |
+| `503` | The database is unreachable |
+
+### Design decisions
+
+| Problem | Decision | Reason |
+|---|---|---|
+| Two clicks at the same moment | `UNIQUE (user_id)` on `runs` | Both can pass an "is there a run?" check; the database still allows one row |
+| Replacing a finished run | Delete the old row and insert the new one in one transaction | If the insert fails, the old row comes back |
+| A new run while one is queued, running or waiting | Refused | A waiting run should be answered or cancelled, not overwritten |
+| When to delete the old folder | Only after the new run is saved | A rejected upload leaves the old result untouched |
+| File names such as `../../x` | Work out where each entry would land; reject if outside | Stops files being written over the server or other users' runs |
+| ZIP bombs | Check file count and total size from the ZIP's list, before writing | The disk is never filled |
+| Project layout | `pom.xml` at the top, or inside one single folder | Covers both common ways of zipping, without guessing between projects |
+| Moving the files fails | Remove the new folder and row | A leftover `queued` row would block the user |
+| Database down | One central handler returns `503` | No repeated `try/except`; details go to the log, not to the user |
+
+### Tests
+
+18 tests run against a real PostgreSQL test database: `pytest`.
+
+| Area | Covered |
+|---|---|
+| Repository (5) | Create, read, refuse a second run, replace, delete |
+| Upload (13) | Good project, single top folder, not Maven, not a ZIP, path traversal, symlink, too many files, too big, empty description, active run, replace a finished run, read-only folder, database down |
+
+### Debugging notes
+
+- **Tried by hand:** double submit, a non-Maven ZIP, replacing a finished run, stopping and restarting the database.
+- **Bug found:** replacing a run left the old folder behind. OneDrive had marked it read-only, and `ignore_errors=True` hid the failure. The tests had not caught it because they used a folder outside OneDrive. Fixed by clearing the flag, logging anything that still cannot be deleted, and adding a test.
+
+### Not built yet
+
+The screen, login (a temporary user is used), and the AI agents. See the [roadmap](docs/Roadmap.md).
+
 ## Design documents
 
 | Document | What it covers |
