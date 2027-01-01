@@ -10,10 +10,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // null | {kind: "confirm" | "error"}
   const [run, setRun] = useState(undefined); // undefined = still asking, null = no run
+  const [offline, setOffline] = useState(false);
   const [showForm, setShowForm] = useState(false); // a new bug while a finished run is open
 
   async function load() {
     const found = await currentRun();
+    setOffline(Boolean(found.offline));
     if (found.offline) return setTimeout(load, 2000);
     setRun(found.run);
     setShowForm(false);
@@ -44,7 +46,9 @@ export default function App() {
       <Steps current={stage} />
       <main>
         {run === undefined ? (
-          <p className="hint">Looking for your run…</p>
+          <p className="hint" role="status">
+            {offline ? "Can't reach the server. Trying again…" : "Looking for your run…"}
+          </p>
         ) : run && !showForm ? (
           <RunView run={run} onGone={() => setRun(null)} onNewBug={() => setShowForm(true)}
             onStatus={(status, waitReason) => setRun({ ...run, status, waitReason })} />

@@ -132,6 +132,8 @@ Connections do not poll the database in a loop. The server keeps a note of who i
 
 It asks `GET /runs/current` when it opens. One user has at most one run, so nothing needs to be stored in the browser, and a refresh or another device finds the same run. It then shows the saved steps and follows the new ones. If the server restarts, it reconnects and asks only for what it missed.
 
+Debugging by hand: stopping the server mid-search showed that the screen froze without saying so. The development proxy kept the browser's connection open after the server died. It now closes it, so the screen says it is reconnecting and carries on by itself.
+
 ### Cancel a waiting run
 
 `POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.

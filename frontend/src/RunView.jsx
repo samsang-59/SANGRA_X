@@ -41,7 +41,8 @@ export default function RunView({ run, onStatus, onGone, onNewBug }) {
 
   return (
     <section>
-      <h1>{TITLES[run.status]}</h1>
+      {/* the first step means the search has begun, even if we last heard "queued" */}
+      <h1>{working && Object.keys(steps).length ? TITLES.running : TITLES[run.status]}</h1>
       <p className="hint">Run {run.runId}</p>
 
       <ol className={`log ${working ? "working" : ""}`} aria-live="polite">
