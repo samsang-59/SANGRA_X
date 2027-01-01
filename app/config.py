@@ -28,3 +28,4 @@ MAX_SEARCHER_CALLS = 15    # the searcher's share of those
 AI_TIMEOUT_SECONDS = 60
 RETRIES_429 = 2            # "too many requests": cheap to retry
 RETRIES_TIMEOUT = 1        # costs 60 seconds and one call each time
+AI_REST_SECONDS = 5 * 60   # a provider we gave up on is skipped this long

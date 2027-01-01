@@ -2,6 +2,7 @@
 
 All three providers accept the same request format, so one function serves them all.
 """
+import json
 import os
 from dataclasses import dataclass
 
@@ -42,6 +43,8 @@ class Attempt:
 async def send(provider: Provider, prompt: str) -> Attempt:
     headers = {"Authorization": f"Bearer {os.getenv(provider.key_name, '')}"}
     body = {"model": provider.model, "messages": [{"role": "user", "content": prompt}]}
+    if "gpt-oss" in provider.model:
+        body["reasoning_effort"] = "low"  # think less, answer sooner
     try:
         async with httpx.AsyncClient(timeout=config.AI_TIMEOUT_SECONDS) as client:
             response = await client.post(provider.url, headers=headers, json=body)
@@ -54,6 +57,19 @@ async def send(provider: Provider, prompt: str) -> Attempt:
     return read_response(response)
 
 
+def _answer_left_in_reasoning(reasoning: str) -> str | None:
+    """gpt-oss sometimes ends its thinking with the JSON answer and leaves the reply empty."""
+    reasoning = reasoning.rstrip()
+    for start, char in enumerate(reasoning):
+        if char == "{":
+            try:
+                if isinstance(json.loads(reasoning[start:]), dict):  # must be the very end
+                    return reasoning[start:]
+            except ValueError:
+                pass
+    return None
+
+
 def read_response(response: httpx.Response) -> Attempt:
     status, body = response.status_code, response.text[:500]
     if status == 429:
@@ -64,8 +80,9 @@ def read_response(response: httpx.Response) -> Attempt:
     if status != 200:  # wrong key, wrong model name, bad request
         return Attempt("rejected", detail=f"{status} {body}")
     try:
-        text = response.json()["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError):
+        message = response.json()["choices"][0]["message"]
+        text = message["content"] or _answer_left_in_reasoning(message.get("reasoning") or "")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         text = None
     if not text:
         return Attempt("server_error", detail=f"empty or unreadable reply: {body}")

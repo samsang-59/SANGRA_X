@@ -15,8 +15,10 @@ How asyncpg works, with a users example:
 
 $1, $2 are placeholders. Never build SQL with f-strings (SQL injection).
 """
-import asyncpg
+import json
 from pathlib import Path
+
+import asyncpg
 
 from app import db
 
@@ -56,3 +58,11 @@ async def delete_run(run_id: int) -> None:
     """Delete one run. Used to undo if moving the files fails."""
     async with db.pool.acquire() as conn:
         await conn.execute("DELETE FROM runs WHERE id = $1", run_id)
+
+
+async def add_search(run_id: int, location: dict) -> None:
+    """Append one found place to the run's search_list. The last one is the current one."""
+    async with db.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE runs SET search_list = search_list || $2::jsonb WHERE id = $1",
+            run_id, json.dumps([location]))

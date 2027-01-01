@@ -12,6 +12,7 @@ from app.services import aiService
 async def run_id(monkeypatch):
     for provider in providers.PROVIDERS:
         monkeypatch.setenv(provider.key_name, "test-key")
+    monkeypatch.setattr(aiService, "_resting", {})
 
     async def no_wait(seconds):
         pass
@@ -56,6 +57,46 @@ async def test_timeout_retries_once_and_is_counted(run_id, monkeypatch):
     assert (await aiService.ask(run_id, "searcher", "hi")).code == "ok"
     assert called == ["gemini", "gemini", "groq"]
     assert await aiCallRepo.count_calls(run_id) == 3
+
+
+async def test_mixed_failures_still_give_one_retry(run_id, monkeypatch):
+    called = fake(monkeypatch, "server_error", "timeout", "ok")
+    await aiService.ask(run_id, "searcher", "hi")
+    assert called == ["gemini", "gemini", "groq"]
+
+
+async def test_failed_provider_is_skipped_for_a_while(run_id, monkeypatch):
+    called = fake(monkeypatch, "timeout", "timeout", "ok", "ok")
+    await aiService.ask(run_id, "searcher", "hi")
+    await aiService.ask(run_id, "searcher", "hi")
+    assert called == ["gemini", "gemini", "groq", "groq"]
+
+
+async def test_it_is_tried_again_after_the_rest(run_id, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(aiService.time, "monotonic", lambda: now[0])
+    called = fake(monkeypatch, "daily_limit", "ok", "ok")
+    await aiService.ask(run_id, "searcher", "hi")
+    now[0] += config.AI_REST_SECONDS + 1
+    await aiService.ask(run_id, "searcher", "hi")
+    assert called == ["gemini", "groq", "gemini"]
+
+
+async def test_all_resting_are_still_tried(run_id, monkeypatch):
+    called = fake(monkeypatch, "rejected", "rejected", "rejected", "ok")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "ai_unavailable"
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "ok"
+    assert called == ["gemini", "groq", "openrouter", "gemini"]
+
+
+def test_answer_left_in_the_reasoning_is_used():
+    def reply(reasoning):
+        message = {"content": "", "reasoning": reasoning}
+        return providers.read_response(httpx.Response(200, json={"choices": [{"message": message}]}))
+
+    found = reply('Let us read Cart.java.{"action":"read","file":"Cart.java"}')
+    assert (found.kind, found.text) == ("ok", '{"action":"read","file":"Cart.java"}')
+    assert reply('I could send {"action":"search"} but first I must think').kind == "server_error"
 
 
 async def test_daily_limit_switches_at_once(run_id, monkeypatch):
