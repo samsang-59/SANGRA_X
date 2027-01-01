@@ -4,7 +4,7 @@ Give it a Java Maven project and a description of a bug. It locates the suspicio
 
 Built to understand how coding agents such as Claude Code and Codex work, by designing and building a small one from first principles.
 
-> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen; the AI agents are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
+> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen. Feature 2 (agent search) is in progress: the AI call is built, the searcher agent is not yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
 
 ## How it works
 
@@ -86,6 +86,25 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 - **Tried by hand:** double submit, a non-Maven ZIP, replacing a finished run, stopping and restarting the database.
 - **Bug found:** replacing a run left the old folder behind. OneDrive had marked it read-only, and `ignore_errors=True` hid the failure. The tests had not caught it because they used a folder outside OneDrive. Fixed by clearing the flag, logging anything that still cannot be deleted, and adding a test.
+
+## In progress: Feature 2, agent search
+
+Done so far: the one function every agent will use to call an LLM. No agent uses it yet.
+
+| Situation | What it does |
+|---|---|
+| `429` (too many requests) | 2 retries, then the next provider. Not counted |
+| Timeout (60 seconds) | 1 retry, then the next provider. Counted |
+| Provider server error | 1 retry. Counted |
+| Cannot connect | 1 retry. Not counted |
+| Daily limit, wrong key or model | Next provider at once |
+| No provider answers | `ai_unavailable` |
+| 30 calls used in the run | `call_limit` |
+| Searcher has used 15 | `searcher_limit`, so the user can be asked where the bug is. Other agents can still call |
+
+The waits between retries grow and include a random part, so runs do not retry together. The limits are checked before every attempt.
+
+9 more tests cover these rules with fake providers, so testing uses no quota (27 tests in total). `python -m scripts.ping_ai` makes one real call to each provider.
 
 ### Not built yet
 

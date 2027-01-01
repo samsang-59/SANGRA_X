@@ -1,6 +1,6 @@
 # Setup
 
-What works today: **submit a bug** (backend and screen).
+What works today: **submit a bug** (backend and screen) and the AI call function (no agent uses it yet).
 
 ```
 upload ZIP + bug description -> checks -> Java Maven? -> clean copy -> run saved as 'queued'
@@ -15,6 +15,22 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 docker compose up -d               # starts PostgreSQL and creates the tables
+```
+
+## AI keys
+
+Create a file named `.env` in the project folder. It is ignored by git; never commit it.
+
+```
+GEMINI_API_KEY=
+GROQ_API_KEY=
+OPENROUTER_API_KEY=
+```
+
+A provider without a key is skipped. To check the keys with one real call each:
+
+```bash
+python -m scripts.ping_ai
 ```
 
 ## Test

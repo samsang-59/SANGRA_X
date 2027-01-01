@@ -29,10 +29,10 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 
 **Done when:** an uploaded Maven project is saved as a `queued` run.
 
-### Feature 2: Agent search
-- [ ] Get the AI provider keys (Gemini, Groq, OpenRouter)
-- [ ] One AI call with fallback, saved in `ai_calls`
-- [ ] 30-call and searcher limits
+### Feature 2: Agent search  (in progress)
+- [x] Get the AI provider keys (Gemini, Groq, OpenRouter)
+- [x] One AI call with fallback, saved in `ai_calls`
+- [x] 30-call and searcher limits
 - [ ] Searcher: finds file, function, line, reason; saved in `search_list`
 - [ ] Run in the background, save steps, live steps with SSE
 - [ ] Screen: live steps
