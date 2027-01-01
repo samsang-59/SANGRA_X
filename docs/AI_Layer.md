@@ -54,7 +54,7 @@ Shapes: box = code, rounded = AI agent, slanted box = you, diamond = decision, o
 | AI service does not reply (60 sec) or says 429 | 429: 2 retries. Timeout: 1 retry (it costs 60 seconds and a call). Waits grow each time, then the next provider (Gemini, Groq, OpenRouter). Daily limit: switch at once. All fail: the run pauses and you can retry later (see `Tech_Stack.md`) |
 | Total AI call limit reached (30, to measure) | If a fix exists: edit it yourself, or STOP with report. Before a fix exists: STOP with report |
 | Shared call pool | All agents, judge included, draw from the same 30. No fixed share per agent |
-| Searcher cap | At most 15 of the 30 (to measure) |
+| Searcher cap | At most 15 of the 30 (to measure). Reached: the searcher stops and you are asked for the file and function, which go straight to the test writer. Borrowing more calls from the 30 may be added after testing |
 | Fixer cap | At most 5 searches and reads per attempt, inside the 30. Then it must write the fix |
 | Waiting for your reply | Progress is saved and the slot is freed. Reply within 4 hours, else the run expires |
 | You press Cancel (before delivery) | Status is checked before every step and AI call. Run stops, test container stopped, slot freed, server copy deleted |

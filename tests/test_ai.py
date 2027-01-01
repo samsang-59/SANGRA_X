@@ -32,9 +32,9 @@ def fake(monkeypatch, *kinds):
     return called
 
 
-async def use_up(run_id, count):
+async def use_up(run_id, count, role="fixer"):
     for _ in range(count):
-        await aiCallRepo.add_call(run_id, "searcher", "gemini", "m")
+        await aiCallRepo.add_call(run_id, role, "gemini", "m")
 
 
 async def test_first_provider_answers(run_id, monkeypatch):
@@ -76,6 +76,15 @@ async def test_no_calls_left(run_id, monkeypatch):
     called = fake(monkeypatch)
     assert (await aiService.ask(run_id, "searcher", "hi")).code == "call_limit"
     assert called == []
+
+
+async def test_searcher_stops_at_its_share(run_id, monkeypatch):
+    await use_up(run_id, 15, "searcher")
+    called = fake(monkeypatch, "ok")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "searcher_limit"
+    assert called == []
+    # the other agents can still use the shared calls
+    assert (await aiService.ask(run_id, "fixer", "hi")).code == "ok"
 
 
 async def test_all_providers_fail(run_id, monkeypatch):

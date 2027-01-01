@@ -23,6 +23,14 @@ def _retries_for(kind: str) -> int:
     return 0  # daily_limit and rejected: trying again cannot help
 
 
+async def _limit_reached(run_id: int, role: str) -> str | None:
+    if await aiCallRepo.count_calls(run_id) >= config.MAX_AI_CALLS:
+        return "call_limit"
+    if role == "searcher" and await aiCallRepo.count_calls(run_id, role) >= config.MAX_SEARCHER_CALLS:
+        return "searcher_limit"
+    return None
+
+
 async def ask(run_id: int, role: str, prompt: str) -> AiReply:
     for provider in providers.PROVIDERS:
         if not os.getenv(provider.key_name):
@@ -30,8 +38,9 @@ async def ask(run_id: int, role: str, prompt: str) -> AiReply:
             continue
         retried = {}  # failure kind -> retries used with this provider
         while True:
-            if await aiCallRepo.count_calls(run_id) >= config.MAX_AI_CALLS:
-                return AiReply("call_limit")
+            limit = await _limit_reached(run_id, role)
+            if limit:
+                return AiReply(limit)
 
             attempt = await providers.send(provider, prompt)
             if attempt.kind in COUNTED:
@@ -47,7 +56,8 @@ async def ask(run_id: int, role: str, prompt: str) -> AiReply:
             # wait longer each time, plus a random part so runs do not retry together
             await asyncio.sleep(2 ** (used + 1) + random.random())
 
-    if await aiCallRepo.count_calls(run_id) >= config.MAX_AI_CALLS:
-        return AiReply("call_limit")
+    limit = await _limit_reached(run_id, role)
+    if limit:
+        return AiReply(limit)
     log.error("run %s: no AI provider answered. Check the keys and providers.", run_id)
     return AiReply("ai_unavailable")
