@@ -1,6 +1,19 @@
 import os
 from pathlib import Path
 
+
+def _load_env(path: Path = Path(".env")) -> None:
+    """Read KEY=value lines from .env. Variables already set win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        name, found, value = line.partition("=")
+        if found and not name.strip().startswith("#"):
+            os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
+_load_env()
+
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://agent:agent@localhost:5433/codeagent")
 RUNS_DIR = Path(os.getenv("RUNS_DIR", "runs")).resolve()
 
@@ -8,3 +21,9 @@ RUNS_DIR = Path(os.getenv("RUNS_DIR", "runs")).resolve()
 MAX_ZIP_BYTES = 20 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
 MAX_FILES = 5000
+
+# AI calls (AI_Layer.md)
+MAX_AI_CALLS = 30          # per run
+AI_TIMEOUT_SECONDS = 60
+RETRIES_429 = 2            # "too many requests": cheap to retry
+RETRIES_TIMEOUT = 1        # costs 60 seconds and one call each time

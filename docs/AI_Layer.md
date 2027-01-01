@@ -51,7 +51,7 @@ Shapes: box = code, rounded = AI agent, slanted box = you, diamond = decision, o
 | Situation | What happens |
 |---|---|
 | AI reply is not valid JSON | Send back the mistakes and the required format (max 2 retries). Still bad: STOP with report |
-| AI service does not reply (60 sec) or says 429 | 3 retries with backoff, then the next provider (Gemini, Groq, OpenRouter). Daily limit: switch at once. All fail: the run pauses and you can retry later (see `Tech_Stack.md`) |
+| AI service does not reply (60 sec) or says 429 | 429: 2 retries. Timeout: 1 retry (it costs 60 seconds and a call). Waits grow each time, then the next provider (Gemini, Groq, OpenRouter). Daily limit: switch at once. All fail: the run pauses and you can retry later (see `Tech_Stack.md`) |
 | Total AI call limit reached (30, to measure) | If a fix exists: edit it yourself, or STOP with report. Before a fix exists: STOP with report |
 | Shared call pool | All agents, judge included, draw from the same 30. No fixed share per agent |
 | Searcher cap | At most 15 of the 30 (to measure) |
@@ -84,6 +84,7 @@ If not, the screen says **"not tested"**.
 | Decision | Reason |
 |---|---|
 | Code is the director | Fixed steps need no AI. Saves calls |
+| Own director code, not LangGraph | Learn how the flow works inside, and keep one record of progress (our tables) |
 | Separate agents | One clear job each, easier to trace and debug |
 | JSON replies | Code can read them directly |
 | Approvals | AI can be wrong, you stay in control |

@@ -1,0 +1,94 @@
+"""The AI call rules, tested with a fake provider: no real calls are made."""
+import httpx
+import pytest
+
+from app import config
+from app.ai import providers
+from app.repositories import aiCallRepo, runRepo
+from app.services import aiService
+
+
+@pytest.fixture
+async def run_id(monkeypatch):
+    for provider in providers.PROVIDERS:
+        monkeypatch.setenv(provider.key_name, "test-key")
+
+    async def no_wait(seconds):
+        pass
+
+    monkeypatch.setattr(aiService.asyncio, "sleep", no_wait)
+    return await runRepo.create_run(1, "bug", config.RUNS_DIR)
+
+
+def fake(monkeypatch, *kinds):
+    """The providers answer with these kinds in order. Returns who was called."""
+    answers, called = list(kinds), []
+
+    async def send(provider, prompt):
+        called.append(provider.name)
+        return providers.Attempt(answers.pop(0), text="hello")
+
+    monkeypatch.setattr(providers, "send", send)
+    return called
+
+
+async def use_up(run_id, count):
+    for _ in range(count):
+        await aiCallRepo.add_call(run_id, "searcher", "gemini", "m")
+
+
+async def test_first_provider_answers(run_id, monkeypatch):
+    called = fake(monkeypatch, "ok")
+    reply = await aiService.ask(run_id, "searcher", "hi")
+    assert (reply.code, reply.text, called) == ("ok", "hello", ["gemini"])
+    assert await aiCallRepo.count_calls(run_id) == 1
+
+
+async def test_429_retries_twice_and_is_not_counted(run_id, monkeypatch):
+    called = fake(monkeypatch, "rate_limit", "rate_limit", "rate_limit", "ok")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "ok"
+    assert called == ["gemini"] * 3 + ["groq"]
+    assert await aiCallRepo.count_calls(run_id) == 1
+
+
+async def test_timeout_retries_once_and_is_counted(run_id, monkeypatch):
+    called = fake(monkeypatch, "timeout", "timeout", "ok")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "ok"
+    assert called == ["gemini", "gemini", "groq"]
+    assert await aiCallRepo.count_calls(run_id) == 3
+
+
+async def test_daily_limit_switches_at_once(run_id, monkeypatch):
+    called = fake(monkeypatch, "daily_limit", "ok")
+    await aiService.ask(run_id, "searcher", "hi")
+    assert called == ["gemini", "groq"]
+
+
+async def test_last_call_times_out(run_id, monkeypatch):
+    await use_up(run_id, 29)
+    called = fake(monkeypatch, "timeout")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "call_limit"
+    assert called == ["gemini"]  # Groq is not called
+
+
+async def test_no_calls_left(run_id, monkeypatch):
+    await use_up(run_id, 30)
+    called = fake(monkeypatch)
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "call_limit"
+    assert called == []
+
+
+async def test_all_providers_fail(run_id, monkeypatch):
+    fake(monkeypatch, "rejected", "rejected", "rejected")
+    assert (await aiService.ask(run_id, "searcher", "hi")).code == "ai_unavailable"
+
+
+def test_reading_responses():
+    read = providers.read_response
+    ok = httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+    assert (read(ok).kind, read(ok).text) == ("ok", "hi")
+    assert read(httpx.Response(429, text="10 requests per minute")).kind == "rate_limit"
+    assert read(httpx.Response(429, text="free-models-per-day")).kind == "daily_limit"
+    assert read(httpx.Response(503)).kind == "server_error"
+    assert read(httpx.Response(401, text="bad key")).kind == "rejected"
+    assert read(httpx.Response(200, json={"choices": []})).kind == "server_error"
