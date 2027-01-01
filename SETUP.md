@@ -1,9 +1,9 @@
 # Setup
 
-What works today: **submit a bug** (backend and screen) and the searcher agent (run it with `python -m scripts.try_searcher`; it is not in the screen yet).
+What works today: **submit a bug** and watch the searcher agent look for it, live on the screen.
 
 ```
-upload ZIP + bug description -> checks -> Java Maven? -> clean copy -> run saved as 'queued'
+upload ZIP + bug description -> checks -> clean copy -> run saved -> searcher runs -> live steps
 ```
 
 You need Python 3.12 or newer and Docker.

@@ -24,3 +24,57 @@ export async function submitBug(file, description, confirmReplace) {
 const OFFLINE = "Can't reach the server. Check that it is running on port 8000, then try again.";
 
 const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1).replace(/\.?$/, ".");
+
+// The user's one run, or null. Used after a refresh.
+export async function currentRun() {
+  try {
+    const response = await fetch("/runs/current");
+    if (!response.ok) return { offline: true };
+    return { run: (await response.json()).run };
+  } catch {
+    return { offline: true };
+  }
+}
+
+export async function cancelRun(runId) {
+  try {
+    const response = await fetch(`/runs/${runId}/cancel`, { method: "POST" });
+    if (response.ok) return {};
+    const body = await response.json().catch(() => ({}));
+    return { message: typeof body.detail === "string" ? sentence(body.detail) : OFFLINE };
+  } catch {
+    return { message: OFFLINE };
+  }
+}
+
+// Live steps. Calls onStep for each one and onEnd once. Returns a function that stops watching.
+export function watchRun(runId, { onStep, onEnd, onLink }) {
+  let source;
+  let timer;
+  let last = 0;
+
+  function open() {
+    source = new EventSource(`/runs/${runId}/events?after=${last}`);
+    source.onopen = () => onLink(true);
+    source.addEventListener("step", (event) => {
+      last = Number(event.lastEventId);
+      onStep(last, JSON.parse(event.data).message);
+    });
+    source.addEventListener("end", (event) => {
+      source.close();
+      onEnd(JSON.parse(event.data));
+    });
+    // lost the server: try again and ask only for what we missed
+    source.onerror = () => {
+      source.close();
+      onLink(false);
+      timer = setTimeout(open, 2000);
+    };
+  }
+
+  open();
+  return () => {
+    clearTimeout(timer);
+    source.close();
+  };
+}

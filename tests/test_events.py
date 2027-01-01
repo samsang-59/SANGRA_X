@@ -78,3 +78,10 @@ async def test_quiet_run_gets_a_ping_and_closing_cleans_up(monkeypatch):
     assert await anext(events) == ("ping",)
     await events.aclose()  # the browser went away
     assert run_id not in watcherService._watchers
+
+
+async def test_the_screen_can_find_the_current_run():
+    assert (await get("/runs/current")).json() == {"run": None}
+    run_id = await make_run("one")
+    assert (await get("/runs/current")).json() == {
+        "run": {"runId": run_id, "status": "running", "waitReason": None}}

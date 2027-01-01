@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { submitBug } from "./api.js";
+import { useEffect, useState } from "react";
+import { currentRun, submitBug } from "./api.js";
+import RunView from "./RunView.jsx";
 import Steps from "./Steps.jsx";
 import SubmitForm from "./SubmitForm.jsx";
 
@@ -7,15 +8,32 @@ export default function App() {
   const [file, setFile] = useState(null);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null); // null | {kind: "queued" | "confirm" | "error"}
+  const [result, setResult] = useState(null); // null | {kind: "confirm" | "error"}
+  const [run, setRun] = useState(undefined); // undefined = still asking, null = no run
+  const [showForm, setShowForm] = useState(false); // a new bug while a finished run is open
+
+  async function load() {
+    const found = await currentRun();
+    if (found.offline) return setTimeout(load, 2000);
+    setRun(found.run);
+    setShowForm(false);
+  }
+  useEffect(() => { load(); }, []);
 
   async function send(confirmReplace) {
     setBusy(true);
-    setResult(await submitBug(file, description, confirmReplace));
+    const reply = await submitBug(file, description, confirmReplace);
+    if (reply.kind === "queued") {
+      setResult(null);
+      setFile(null);
+      setDescription("");
+      setShowForm(false);
+      setRun({ runId: reply.runId, status: "queued", waitReason: null });
+    } else setResult(reply);
     setBusy(false);
   }
 
-  const queued = result?.kind === "queued";
+  const stage = run?.status === "successful" ? 2 : run && !showForm ? 1 : 0;
 
   return (
     <div className="shell">
@@ -23,18 +41,17 @@ export default function App() {
         <span className="brand">SANGRA_X</span>
         <span>A coding agent that proves a bug before it fixes it</span>
       </header>
-      <Steps current={queued ? 1 : 0} />
+      <Steps current={stage} />
       <main>
-        {queued ? (
-          <section>
-            <h1>Run {result.runId} is queued</h1>
-            <p>Your project and bug description are saved.</p>
-            <p className="hint">The search agent isn't built yet, so the run stays queued for now.</p>
-            <button className="quiet" onClick={() => setResult(null)}>Back to the form</button>
-          </section>
+        {run === undefined ? (
+          <p className="hint">Looking for your run…</p>
+        ) : run && !showForm ? (
+          <RunView run={run} onGone={() => setRun(null)} onNewBug={() => setShowForm(true)}
+            onStatus={(status, waitReason) => setRun({ ...run, status, waitReason })} />
         ) : (
           <section>
             <h1>Submit a bug</h1>
+            {run && <button className="quiet back" onClick={() => setShowForm(false)}>Back to run {run.runId}</button>}
             {result?.kind === "confirm" ? (
               <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
                 <h2 id="confirm-title">Replace your finished run?</h2>

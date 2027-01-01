@@ -62,3 +62,10 @@ async def watch_run(user_id: int, run_id: int, after: int):
         (_sse(event) async for event in events),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+async def current_run(user_id: int):
+    run = await runService.current_run(user_id)
+    if run is None:
+        return {"run": None}
+    return {"run": {"runId": run["id"], "status": run["status"], "waitReason": run["wait_reason"]}}

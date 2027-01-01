@@ -37,7 +37,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 - [x] Cancel a waiting run (`POST /runs/{id}/cancel`); stopping a working run comes in Feature 8
 - [x] Run in the background, save steps, continue after a server restart
 - [x] Live steps with SSE
-- [ ] Screen: live steps
+- [x] Screen: live steps
 - [ ] Debug: provider down, wrong file name from AI, browser closed, server restart
 
 **Done when:** the screen shows the suspicious place for a bug you planted.

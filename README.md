@@ -128,6 +128,10 @@ The searcher saves its notes after every AI call. If the server stops mid-run, t
 
 Connections do not poll the database in a loop. The server keeps a note of who is watching which run, and the director wakes those connections when it saves a step. The note lives in memory, so this assumes a single server.
 
+### The screen
+
+It asks `GET /runs/current` when it opens. One user has at most one run, so nothing needs to be stored in the browser, and a refresh or another device finds the same run. It then shows the saved steps and follows the new ones. If the server restarts, it reconnects and asks only for what it missed.
+
 ### Cancel a waiting run
 
 `POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.

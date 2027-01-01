@@ -60,6 +60,14 @@ button.danger { background: var(--bad); border-color: var(--bad); }
 .error { color: var(--bad); border-left: 3px solid var(--bad); padding-left: 12px; }
 .confirm { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
 
+/* what the agent has done, newest at the bottom */
+.log { list-style: none; margin: 0 0 16px; padding: 16px; min-height: 56px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; font: 14px/1.7 var(--mono); overflow-wrap: anywhere; }
+.log li { color: var(--muted); }
+.log li:last-child { color: var(--text); }
+.log.working li:last-child::after { content: "▍"; margin-left: 6px; color: var(--accent); }
+.back { margin-bottom: 16px; }
+
 @media (max-width: 700px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
   nav { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 24px; overflow-x: auto; }

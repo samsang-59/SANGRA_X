@@ -137,3 +137,12 @@ async def cancel_run(user_id: int, run_id: int) -> CancelResult:
     if run["status"] in ("queued", "running"):
         return CancelResult("still_working")
     return CancelResult("already_finished")
+
+
+async def current_run(user_id: int) -> dict | None:
+    """This user's one run, so the screen can find it again after a refresh."""
+    run = await runRepo.get_open_run(user_id)
+    if run is None:
+        return None
+    state = await runRepo.get_run(run["id"], user_id)
+    return {"id": run["id"], **state} if state else None
