@@ -14,3 +14,8 @@ async def submit_run(
     user_id: int = Depends(current_user_id),
 ):
     return await runController.submit_run(user_id, project, bug_description, confirm_replace)
+
+
+@router.post("/runs/{run_id}/cancel")
+async def cancel_run(run_id: int, user_id: int = Depends(current_user_id)):
+    return await runController.cancel_run(user_id, run_id)

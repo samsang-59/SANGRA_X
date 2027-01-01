@@ -16,3 +16,14 @@ class SubmitResult:
     """
     code: str
     run_id: int | None = None
+
+
+@dataclass
+class CancelResult:
+    """code is one of:
+      cancelled         the waiting run and its folder are gone
+      not_found         this user has no run with that id
+      still_working     the run is queued or running; it cannot be cancelled yet
+      already_finished  the run is successful or failed; nothing to cancel
+    """
+    code: str

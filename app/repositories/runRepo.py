@@ -66,3 +66,15 @@ async def add_search(run_id: int, location: dict) -> None:
         await conn.execute(
             "UPDATE runs SET search_list = search_list || $2::jsonb WHERE id = $1",
             run_id, json.dumps([location]))
+
+
+async def delete_waiting_run(run_id: int, user_id: int) -> str | None:
+    """Delete this user's run only if it is waiting. Returns its folder, else None.
+
+    One statement checks and deletes, so the status cannot change in between.
+    """
+    async with db.pool.acquire() as conn:
+        return await conn.fetchval(
+            """DELETE FROM runs WHERE id = $1 AND user_id = $2 AND status = 'waiting'
+               RETURNING code_path""",
+            run_id, user_id)

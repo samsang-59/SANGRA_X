@@ -116,6 +116,10 @@ It finds the file, function and line that cause the bug. The AI only sends text,
 | An answer about code it never read | Refused until the whole function has been read |
 | Endless wrong replies or repeats | At most 2 retries in a row, and 15 calls in total |
 
+### Cancel a waiting run
+
+`POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.
+
 ### Debugging notes
 
 A test with a planted bug (an integer division two calls away from the symptom) used real models.

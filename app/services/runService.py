@@ -12,7 +12,7 @@ from pathlib import Path
 
 from app import config
 from app.repositories import runRepo
-from app.models.runModel import SubmitResult
+from app.models.runModel import CancelResult, SubmitResult
 
 log = logging.getLogger(__name__)
 
@@ -119,3 +119,19 @@ async def submit_bug(user_id: int, zip_path: Path, bug_description: str,
         return SubmitResult("created", run_id)
     finally:
         shutil.rmtree(temp, ignore_errors=True)
+
+
+async def cancel_run(user_id: int, run_id: int) -> CancelResult:
+    """Cancel a waiting run: delete the row first, then the folder it pointed to."""
+    folder = await runRepo.delete_waiting_run(run_id, user_id)
+    if folder:
+        _remove_folder(folder)
+        return CancelResult("cancelled")
+
+    # Nothing was deleted. Find out why, to tell the user.
+    run = await runRepo.get_open_run(user_id)
+    if run is None or run["id"] != run_id:
+        return CancelResult("not_found")  # also for another user's run
+    if run["status"] in ("queued", "running"):
+        return CancelResult("still_working")
+    return CancelResult("already_finished")
