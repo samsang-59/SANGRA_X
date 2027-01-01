@@ -37,15 +37,41 @@ def parse_reply(text: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-async def check_answer(root: Path, files: list[str], data: dict) -> tuple[dict | None, str]:
-    """(location, "") if the place really exists, else (None, what is wrong)."""
+def function_ranges(lines: list[str], function: str) -> list[range]:
+    """Line numbers of each place the function is written (not just called)."""
+    declared = re.compile(rf"^\s*(?!(?:return|new|throw|else)\b)(?:[\w<>\[\],.?@]+\s+)+"
+                          rf"{re.escape(function)}\s*\(")
+    # braces inside text or // comments must not be counted
+    code = [re.sub(r""""(\\.|[^"\\])*"|'(\\.|[^'\\])*'|//.*""", "", line) for line in lines]
+    ranges = []
+    for start, line in enumerate(code):
+        if not declared.search(line):
+            continue
+        depth, opened, end = 0, False, start
+        for end in range(start, len(code)):
+            depth += code[end].count("{") - code[end].count("}")
+            opened = opened or "{" in code[end]
+            if (opened and depth <= 0) or (not opened and ";" in code[end]):
+                break
+        ranges.append(range(start + 1, end + 2))
+    return ranges
+
+
+async def check_answer(root: Path, files: list[str], data: dict,
+                       read_lines: dict[str, set[int]]) -> tuple[dict | None, str]:
+    """(location, "") if the place exists and the AI has seen it, else (None, what is wrong)."""
     file, function = str(data.get("file", "")), str(data.get("function", ""))
     function = function.split("(")[0].split(".")[-1].strip()
     if file not in files:
         return None, f"There is no file '{file}'. Use a path from this list:\n" + "\n".join(files)
     source = (root / file).read_text(encoding="utf-8", errors="replace")
-    if not function or not re.search(rf"\b{re.escape(function)}\s*\(", source):
+    ranges = function_ranges(source.splitlines(), function) if function else []
+    if not ranges:
         return None, f"There is no function '{function}' in {file}. Read the file and check."
+    seen_lines = read_lines.get(file, set())
+    if not any(seen_lines.issuperset(lines) for lines in ranges):
+        return None, (f"You have not read the whole of '{function}' in {file}, so this is a guess. "
+                      f"Read {file} from line {ranges[0].start} before you answer.")
     line = data.get("line")
     if not isinstance(line, int) or not 1 <= line <= len(source.splitlines()):
         line = None
@@ -53,14 +79,19 @@ async def check_answer(root: Path, files: list[str], data: dict) -> tuple[dict |
             "reason": str(data.get("reason", ""))}, ""
 
 
-async def run_tool(root: Path, data: dict) -> tuple[str, str] | None:
+async def run_tool(root: Path, data: dict,
+                   read_lines: dict[str, set[int]]) -> tuple[str, str] | None:
     """(what was done, what came back), or None if this is not a valid request."""
     if data.get("action") == "search" and isinstance(data.get("word"), str):
         result = await codeService.search(root, data["word"])
         return f"searched for '{data['word']}'", result.text or "no match"
     if data.get("action") == "read" and isinstance(data.get("file"), str):
         start = data.get("start") if isinstance(data.get("start"), int) else 1
+        start = max(start, 1)
         result = await codeService.read(root, data["file"], start)
+        if result.code == "ok":  # remember which lines the AI has now seen
+            read_lines.setdefault(Path(data["file"]).as_posix(), set()).update(
+                range(start, start + codeService.MAX_READ_LINES))
         done = f"read {data['file']}" + (f" from line {start}" if start > 1 else "")
         return done, result.text if result.code == "ok" else f"refused: {result.code}"
     return None
@@ -74,6 +105,7 @@ async def find_bug(run_id: int, bug: str, root: Path, on_step=None) -> SearchRes
     file_list = (await codeService.list_files(root)).text
     files = file_list.splitlines()
     history, seen, bad = [], set(), 0
+    read_lines: dict[str, set[int]] = {}
 
     while True:  # ends: every reply uses a call, and calls are limited
         reply = await aiService.ask(run_id, "searcher", build_prompt(bug, file_list, history))
@@ -88,13 +120,13 @@ async def find_bug(run_id: int, bug: str, root: Path, on_step=None) -> SearchRes
             await say("could not find the bug")
             return SearchResult("not_found")
         elif data.get("action") == "answer":
-            location, mistake = await check_answer(root, files, data)
+            location, mistake = await check_answer(root, files, data, read_lines)
             if location:
                 await runRepo.add_search(run_id, location)
                 await say(f"suspects {location['function']} in {location['file']}")
                 return SearchResult("found", location)
         else:
-            outcome = await run_tool(root, data)
+            outcome = await run_tool(root, data, read_lines)
             if outcome is None:
                 mistake = f"That is not a valid action. {FORMAT}"
             else:

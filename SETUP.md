@@ -1,6 +1,6 @@
 # Setup
 
-What works today: **submit a bug** (backend and screen) and the AI call function (no agent uses it yet).
+What works today: **submit a bug** (backend and screen) and the searcher agent (run it with `python -m scripts.try_searcher`; it is not in the screen yet).
 
 ```
 upload ZIP + bug description -> checks -> Java Maven? -> clean copy -> run saved as 'queued'

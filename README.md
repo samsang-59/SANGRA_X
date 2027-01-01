@@ -4,7 +4,7 @@ Give it a Java Maven project and a description of a bug. It locates the suspicio
 
 Built to understand how coding agents such as Claude Code and Codex work, by designing and building a small one from first principles.
 
-> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen. Feature 2 (agent search) is in progress: the AI call is built, the searcher agent is not yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
+> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen. Feature 2 (agent search) is in progress: the AI call and the searcher agent work; live steps and the screen for them are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
 
 ## How it works
 
@@ -89,22 +89,41 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ## In progress: Feature 2, agent search
 
-Done so far: the one function every agent will use to call an LLM. No agent uses it yet.
+Done so far: the function every agent uses to call an LLM, and the searcher agent.
 
 | Situation | What it does |
 |---|---|
 | `429` (too many requests) | 2 retries, then the next provider. Not counted |
-| Timeout (60 seconds) | 1 retry, then the next provider. Counted |
-| Provider server error | 1 retry. Counted |
-| Cannot connect | 1 retry. Not counted |
+| Timeout (60 seconds), server error, cannot connect | 1 retry between them, then the next provider. Timeouts and server errors are counted |
 | Daily limit, wrong key or model | Next provider at once |
 | No provider answers | `ai_unavailable` |
 | 30 calls used in the run | `call_limit` |
 | Searcher has used 15 | `searcher_limit`, so the user can be asked where the bug is. Other agents can still call |
 
-The waits between retries grow and include a random part, so runs do not retry together. The limits are checked before every attempt.
+The waits between retries grow and include a random part, so runs do not retry together. The limits are checked before every attempt. A provider that was given up on is skipped for 5 minutes.
 
-9 more tests cover these rules with fake providers, so testing uses no quota (27 tests in total). `python -m scripts.ping_ai` makes one real call to each provider.
+These rules are tested with fake providers, so testing uses no quota. `python -m scripts.ping_ai` makes one real call to each provider.
+
+### The searcher agent
+
+It finds the file, function and line that cause the bug. The AI only sends text, so the code offers it three tools: list, search and read. Each call carries the whole story so far, because the model remembers nothing.
+
+| Problem | Decision |
+|---|---|
+| A path such as `../../.env` | Work out where it leads; refuse anything outside the run's own folder |
+| Passwords in config files | The AI sees only `.java` files and `pom.xml` |
+| A file or function that does not exist | Say what is wrong and ask again |
+| An answer about code it never read | Refused until the whole function has been read |
+| Endless wrong replies or repeats | At most 2 retries in a row, and 15 calls in total |
+
+### Debugging notes
+
+A test with a planted bug (an integer division two calls away from the symptom) used real models.
+
+- **First run:** 13 of 15 calls were wasted. One model left its reply empty and put the JSON in its `reasoning` field, and a busy provider was retried at every step. After both fixes the same bug was found in 6 calls.
+- **Then:** the searcher named a function it had only seen being called. It happened to be right. The "must have read it" rule came from this.
+
+`python -m scripts.try_searcher` repeats the experiment.
 
 ### Not built yet
 

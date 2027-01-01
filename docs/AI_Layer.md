@@ -86,6 +86,7 @@ If not, the screen says **"not tested"**.
 | Code is the director | Fixed steps need no AI. Saves calls |
 | Own director code, not LangGraph | Learn how the flow works inside, and keep one record of progress (our tables) |
 | Separate agents | One clear job each, easier to trace and debug |
+| Searcher must have read the function it names | An answer has to rest on code it saw, not on a guess from the function's name |
 | JSON replies | Code can read them directly |
 | Approvals | AI can be wrong, you stay in control |
 | Baseline tests | Tells old failures apart from new ones |

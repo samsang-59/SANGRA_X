@@ -60,14 +60,14 @@ async def test_search_read_answer(project, monkeypatch):
 
 
 async def test_wrong_file_is_sent_back_with_the_list(project, monkeypatch):
-    prompts = fake(monkeypatch, {**ANSWER, "file": "PriceUtil.java"}, ANSWER)
+    prompts = fake(monkeypatch, {**ANSWER, "file": "PriceUtil.java"}, READ, ANSWER)
     assert (await find(project)).code == "found"
     assert "There is no file 'PriceUtil.java'" in prompts[1]
     assert "Use a path from this list:\nCart.java" in prompts[1]
 
 
 async def test_wrong_function_is_sent_back(project, monkeypatch):
-    prompts = fake(monkeypatch, {**ANSWER, "function": "percent"}, ANSWER)
+    prompts = fake(monkeypatch, {**ANSWER, "function": "percent"}, READ, ANSWER)
     assert (await find(project)).code == "found"
     assert "There is no function 'percent'" in prompts[1]
 
@@ -79,7 +79,7 @@ async def test_gives_up_after_three_bad_replies(project, monkeypatch):
 
 
 async def test_json_inside_code_fences_is_read(project, monkeypatch):
-    fake(monkeypatch, "Here it is:\n```json\n" + json.dumps(ANSWER) + "\n```")
+    fake(monkeypatch, READ, "Here it is:\n```json\n" + json.dumps(ANSWER) + "\n```")
     assert (await find(project)).code == "found"
 
 
@@ -88,6 +88,29 @@ async def test_repeated_read_is_not_sent_again(project, monkeypatch):
     await find(project)
     assert "You already did this" in prompts[2]
     assert prompts[2].count("2:   int total()") == 1
+
+
+async def test_answer_without_reading_is_refused(project, monkeypatch):
+    prompts = fake(monkeypatch, SEARCH, ANSWER, READ, ANSWER)
+    assert (await find(project)).code == "found"
+    assert "Read Cart.java from line 2 before you answer" in prompts[2]
+
+
+async def test_the_part_with_the_function_must_be_read(project, monkeypatch):
+    filler = "// x\n" * 300
+    (project[1] / "Cart.java").write_text(
+        "class Cart {\n" + filler + "  int total() {\n    return 0;\n  }\n}\n")
+    later = {**READ, "start": 201}
+    prompts = fake(monkeypatch, READ, ANSWER, later, ANSWER)
+    assert (await find(project)).code == "found"
+    assert "from line 302" in prompts[2]
+
+
+def test_a_call_is_not_the_function():
+    lines = ['int a() {', '  return MathUtil.percent(1);', '  String s = "}";', '}',
+             'static int percent(int v)', '{', '  return v;', '}']
+    assert searcherService.function_ranges(lines, "percent") == [range(5, 9)]
+    assert searcherService.function_ranges(lines, "a") == [range(1, 5)]
 
 
 async def test_cannot_find(project, monkeypatch):
