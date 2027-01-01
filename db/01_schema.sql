@@ -22,7 +22,8 @@ CREATE TABLE runs (
     bug_description  TEXT NOT NULL,
     code_path        TEXT NOT NULL,
     baseline_result  JSONB,
-    search_list      JSONB NOT NULL DEFAULT '[]'
+    search_list      JSONB NOT NULL DEFAULT '[]',
+    search_memory    JSONB NOT NULL DEFAULT '{}'   -- the searcher's notes, to continue after a restart
 );
 
 CREATE TABLE steps (

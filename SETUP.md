@@ -17,6 +17,12 @@ pip install -r requirements.txt
 docker compose up -d               # starts PostgreSQL and creates the tables
 ```
 
+If your database was created before the `search_memory` column existed, add it once:
+
+```bash
+docker compose exec db psql -U agent -d codeagent -c "ALTER TABLE runs ADD COLUMN IF NOT EXISTS search_memory JSONB NOT NULL DEFAULT '{}'"
+```
+
 ## AI keys
 
 Create a file named `.env` in the project folder. It is ignored by git; never commit it.

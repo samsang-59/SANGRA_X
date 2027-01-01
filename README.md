@@ -116,6 +116,12 @@ It finds the file, function and line that cause the bug. The AI only sends text,
 | An answer about code it never read | Refused until the whole function has been read |
 | Endless wrong replies or repeats | At most 2 retries in a row, and 15 calls in total |
 
+### Running in the background
+
+`POST /runs` replies as soon as the run is saved. The code director, which is plain code, then moves it `queued` → `running`, saves every step, and leaves it `successful`, `waiting` or `failed`.
+
+The searcher saves its notes after every AI call. If the server stops mid-run, the next start continues from those notes instead of paying for the same calls again. After 2 restarts the run is marked `failed`, so one bad run cannot crash the server for ever. This assumes a single server.
+
 ### Cancel a waiting run
 
 `POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.

@@ -104,8 +104,17 @@ async def find_bug(run_id: int, bug: str, root: Path, on_step=None) -> SearchRes
 
     file_list = (await codeService.list_files(root)).text
     files = file_list.splitlines()
-    history, seen, bad = [], set(), 0
-    read_lines: dict[str, set[int]] = {}
+    # what was done before a server restart (empty for a new run)
+    memory = await runRepo.get_search_memory(run_id)
+    history = memory.get("history", [])
+    seen = set(memory.get("seen", []))
+    bad = memory.get("bad", 0)
+    read_lines = {file: set(lines) for file, lines in memory.get("read_lines", {}).items()}
+
+    async def remember():
+        await runRepo.save_search_memory(run_id, {
+            "history": history, "seen": sorted(seen), "bad": bad,
+            "read_lines": {file: sorted(lines) for file, lines in read_lines.items()}})
 
     while True:  # ends: every reply uses a call, and calls are limited
         reply = await aiService.ask(run_id, "searcher", build_prompt(bug, file_list, history))
@@ -137,6 +146,7 @@ async def find_bug(run_id: int, bug: str, root: Path, on_step=None) -> SearchRes
                 seen.add(done)
                 history.append(f"You {done}. Result:\n{output}")
                 bad = 0
+                await remember()
                 continue
 
         bad += 1
@@ -144,3 +154,4 @@ async def find_bug(run_id: int, bug: str, root: Path, on_step=None) -> SearchRes
             return SearchResult("bad_reply")
         await say("the AI's reply was wrong, asking again")
         history.append(f"You replied: {reply.text[:300]}\nThat was wrong. {mistake}")
+        await remember()

@@ -78,3 +78,57 @@ async def delete_waiting_run(run_id: int, user_id: int) -> str | None:
             """DELETE FROM runs WHERE id = $1 AND user_id = $2 AND status = 'waiting'
                RETURNING code_path""",
             run_id, user_id)
+
+
+async def start_run(run_id: int) -> dict | None:
+    """queued -> running. Returns the job, or None if not queued."""
+    async with db.pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """UPDATE runs SET status = 'running' WHERE id = $1 AND status = 'queued'
+               RETURNING bug_description, code_path, restart_count""",
+            run_id)
+    return dict(row) if row else None
+
+
+async def end_run(run_id: int, status: str, wait_reason: str | None = None) -> None:
+    """running -> waiting / successful / failed. A waiting run expires after 4 hours."""
+    async with db.pool.acquire() as conn:
+        await conn.execute(
+            """UPDATE runs SET status = $2, wait_reason = $3,
+                   waiting_since = CASE WHEN $2 = 'waiting' THEN now() END,
+                   expires_at = CASE WHEN $2 = 'waiting' THEN now() + interval '4 hours' END
+               WHERE id = $1 AND status = 'running'""",
+            run_id, status, wait_reason)
+
+
+async def get_search_memory(run_id: int) -> dict:
+    async with db.pool.acquire() as conn:
+        text = await conn.fetchval("SELECT search_memory FROM runs WHERE id = $1", run_id)
+    return json.loads(text) if text else {}
+
+
+async def save_search_memory(run_id: int, memory: dict) -> None:
+    async with db.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE runs SET search_memory = $2::jsonb WHERE id = $1",
+            run_id, json.dumps(memory))
+
+
+async def recover_runs(max_restarts: int) -> tuple[list[int], list[int]]:
+    """At server start, nothing is really running.
+
+    A 'running' run goes back to 'queued', or to 'failed' after too many restarts.
+    Returns (ids to start, ids that just failed).
+    """
+    async with db.pool.acquire() as conn:
+        async with conn.transaction():
+            rows = await conn.fetch(
+                """UPDATE runs SET
+                       status = CASE WHEN restart_count >= $1 THEN 'failed' ELSE 'queued' END,
+                       restart_count = restart_count + 1
+                   WHERE status = 'running'
+                   RETURNING id, status""",
+                max_restarts)
+            queued = await conn.fetch(
+                "SELECT id FROM runs WHERE status = 'queued' ORDER BY queued_at")
+    return ([r["id"] for r in queued], [r["id"] for r in rows if r["status"] == "failed"])

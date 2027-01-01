@@ -35,7 +35,8 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 - [x] 30-call and searcher limits
 - [x] Searcher: finds file, function, line, reason; saved in `search_list`
 - [x] Cancel a waiting run (`POST /runs/{id}/cancel`); stopping a working run comes in Feature 8
-- [ ] Run in the background, save steps, live steps with SSE
+- [x] Run in the background, save steps, continue after a server restart
+- [ ] Live steps with SSE
 - [ ] Screen: live steps
 - [ ] Debug: provider down, wrong file name from AI, browser closed, server restart
 

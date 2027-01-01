@@ -12,6 +12,7 @@ from pathlib import Path
 
 from app import config
 from app.repositories import runRepo
+from app.services import directorService
 from app.models.runModel import CancelResult, SubmitResult
 
 log = logging.getLogger(__name__)
@@ -116,6 +117,7 @@ async def submit_bug(user_id: int, zip_path: Path, bug_description: str,
             _remove_folder(target.parent)
             await runRepo.delete_run(run_id)
             raise
+        directorService.start(run_id)  # do not wait for it
         return SubmitResult("created", run_id)
     finally:
         shutil.rmtree(temp, ignore_errors=True)
