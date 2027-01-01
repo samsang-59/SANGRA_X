@@ -16,3 +16,13 @@ async def get_steps(run_id: int) -> list[str]:
         rows = await conn.fetch(
             "SELECT message FROM steps WHERE run_id = $1 ORDER BY step_number", run_id)
     return [row["message"] for row in rows]
+
+
+async def get_steps_after(run_id: int, after: int) -> list[tuple[int, str]]:
+    """(number, message) of every step newer than `after`."""
+    async with db.pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT step_number, message FROM steps
+               WHERE run_id = $1 AND step_number > $2 ORDER BY step_number""",
+            run_id, after)
+    return [(row["step_number"], row["message"]) for row in rows]

@@ -132,3 +132,12 @@ async def recover_runs(max_restarts: int) -> tuple[list[int], list[int]]:
             queued = await conn.fetch(
                 "SELECT id FROM runs WHERE status = 'queued' ORDER BY queued_at")
     return ([r["id"] for r in queued], [r["id"] for r in rows if r["status"] == "failed"])
+
+
+async def get_run(run_id: int, user_id: int) -> dict | None:
+    """{"status", "wait_reason"} of this user's run, or None."""
+    async with db.pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT status, wait_reason FROM runs WHERE id = $1 AND user_id = $2",
+            run_id, user_id)
+    return dict(row) if row else None

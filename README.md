@@ -122,6 +122,12 @@ It finds the file, function and line that cause the bug. The AI only sends text,
 
 The searcher saves its notes after every AI call. If the server stops mid-run, the next start continues from those notes instead of paying for the same calls again. After 2 restarts the run is marked `failed`, so one bad run cannot crash the server for ever. This assumes a single server.
 
+### Live steps
+
+`GET /runs/{id}/events` streams the steps with Server-Sent Events. It first sends the saved steps, then new ones as they happen, then an `end` event with the final status. Each step carries its number, so a reconnect asks only for what it missed. A ping goes out after 20 quiet seconds.
+
+Connections do not poll the database in a loop. The server keeps a note of who is watching which run, and the director wakes those connections when it saves a step. The note lives in memory, so this assumes a single server.
+
 ### Cancel a waiting run
 
 `POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.

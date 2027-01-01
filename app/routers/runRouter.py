@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, UploadFile
 
 from app.controllers import runController
 from app.middleware.auth import current_user_id
@@ -19,3 +19,13 @@ async def submit_run(
 @router.post("/runs/{run_id}/cancel")
 async def cancel_run(run_id: int, user_id: int = Depends(current_user_id)):
     return await runController.cancel_run(user_id, run_id)
+
+
+@router.get("/runs/{run_id}/events")
+async def watch_run(
+    run_id: int,
+    after: int = 0,
+    last_event_id: int | None = Header(None),  # sent by the browser when it reconnects
+    user_id: int = Depends(current_user_id),
+):
+    return await runController.watch_run(user_id, run_id, max(after, last_event_id or 0))

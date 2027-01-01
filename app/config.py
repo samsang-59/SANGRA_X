@@ -31,3 +31,4 @@ RETRIES_TIMEOUT = 1        # costs 60 seconds and one call each time
 AI_REST_SECONDS = 5 * 60   # a provider we gave up on is skipped this long
 
 MAX_RESTARTS = 2  # a run cut off by more server restarts than this is failed
+PING_SECONDS = 20  # live steps: send something at least this often (CN_Design.md)

@@ -1,7 +1,10 @@
 """Turns the service's result into an HTTP reply."""
-from fastapi import HTTPException, UploadFile
+import json
 
-from app.services import runService
+from fastapi import HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
+
+from app.services import eventService, runService
 from app.validators import runValidator
 
 ERRORS = {
@@ -37,3 +40,25 @@ async def cancel_run(user_id: int, run_id: int):
         return {"runId": run_id, "status": "cancelled"}
     status, message = ERRORS[result.code]
     raise HTTPException(status, message)
+
+
+def _sse(event: tuple) -> str:
+    """One event in the text format the browser's EventSource understands."""
+    if event[0] == "ping":
+        return ": ping\n\n"
+    if event[0] == "step":
+        _, number, message = event
+        return f"id: {number}\nevent: step\ndata: {json.dumps({'message': message})}\n\n"
+    _, status, wait_reason = event
+    return f"event: end\ndata: {json.dumps({'status': status, 'waitReason': wait_reason})}\n\n"
+
+
+async def watch_run(user_id: int, run_id: int, after: int):
+    events = await eventService.watch(user_id, run_id, after)
+    if events is None:
+        status, message = ERRORS["not_found"]
+        raise HTTPException(status, message)
+    return StreamingResponse(
+        (_sse(event) async for event in events),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

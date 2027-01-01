@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app import config
 from app.repositories import runRepo, stepRepo
-from app.services import searcherService
+from app.services import searcherService, watcherService
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +54,7 @@ async def run(run_id: int) -> None:
 
     async def save(message: str):
         await stepRepo.add_step(run_id, message)
+        watcherService.notify(run_id)  # tell whoever is watching
 
     try:
         await save("continuing after a server restart" if job["restart_count"]
@@ -66,3 +67,4 @@ async def run(run_id: int) -> None:
         status, wait_reason, message = "failed", None, "something went wrong on our side"
     await save(message)
     await runRepo.end_run(run_id, status, wait_reason)
+    watcherService.notify(run_id)  # the status changed
