@@ -29,7 +29,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 
 **Done when:** an uploaded Maven project is saved as a `queued` run.
 
-### Feature 2: Agent search  (in progress)
+### Feature 2: Agent search  (done)
 - [x] Get the AI provider keys (Gemini, Groq, OpenRouter)
 - [x] One AI call with fallback, saved in `ai_calls`
 - [x] 30-call and searcher limits
@@ -38,7 +38,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 - [x] Run in the background, save steps, continue after a server restart
 - [x] Live steps with SSE
 - [x] Screen: live steps
-- [ ] Debug: provider down, wrong file name from AI, browser closed, server restart
+- [x] Debug: provider down, wrong file name from AI, browser closed, server restart
 
 **Done when:** the screen shows the suspicious place for a bug you planted.
 

@@ -4,7 +4,7 @@ Give it a Java Maven project and a description of a bug. It locates the suspicio
 
 Built to understand how coding agents such as Claude Code and Codex work, by designing and building a small one from first principles.
 
-> **Status:** system design complete. Feature 1 (submit a bug) is built, with its screen. Feature 2 (agent search) is in progress: the AI call and the searcher agent work; live steps and the screen for them are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
+> **Status:** system design complete. Features 1 (submit a bug) and 2 (agent search) are built, with their screen: upload a project and watch the searcher agent find the bug, live. Writing the bug test and the fix are not built yet (see the [roadmap](docs/Roadmap.md)). To run what exists, see [SETUP](SETUP.md).
 
 ## How it works
 
@@ -38,7 +38,7 @@ Python, FastAPI, PostgreSQL (raw SQL with asyncpg), Docker, and LLM APIs (Gemini
 
 ## Built so far: Feature 1, submit a bug
 
-Upload a zipped Java Maven project with a bug description. It is checked, saved and queued. No AI agent runs yet.
+Upload a zipped Java Maven project with a bug description. It is checked, saved and queued.
 
 ```
 React screen -> router -> validators -> controller -> service -> repository -> PostgreSQL
@@ -75,7 +75,7 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ### Tests
 
-18 tests run against a real PostgreSQL test database: `pytest`.
+`pytest` runs against a real PostgreSQL test database (75 tests across both features). For Feature 1:
 
 | Area | Covered |
 |---|---|
@@ -87,9 +87,9 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 - **Tried by hand:** double submit, a non-Maven ZIP, replacing a finished run, stopping and restarting the database.
 - **Bug found:** replacing a run left the old folder behind. OneDrive had marked it read-only, and `ignore_errors=True` hid the failure. The tests had not caught it because they used a folder outside OneDrive. Fixed by clearing the flag, logging anything that still cannot be deleted, and adding a test.
 
-## In progress: Feature 2, agent search
+## Feature 2, agent search
 
-Done so far: the function every agent uses to call an LLM, and the searcher agent.
+One function that every agent uses to call an LLM, the searcher agent, and live steps on the screen.
 
 | Situation | What it does |
 |---|---|
@@ -147,9 +147,11 @@ A test with a planted bug (an integer division two calls away from the symptom) 
 
 `python -m scripts.try_searcher` repeats the experiment.
 
+Also tried by hand: stopping the server mid-search, closing the browser mid-search (the run carries on), and refusing all three providers with wrong keys (the run waits instead of failing). A wrong file or function name from the AI is covered by tests with a fake AI.
+
 ### Not built yet
 
-Login (a temporary user is used) and the AI agents. See the [roadmap](docs/Roadmap.md).
+Login (a temporary user is used), the test writer, judge and fixer agents, and the retry and add-details actions for a waiting run. See the [roadmap](docs/Roadmap.md).
 
 ## Design documents
 
