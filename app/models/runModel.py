@@ -27,3 +27,15 @@ class CancelResult:
       already_finished  the run is successful or failed; nothing to cancel
     """
     code: str
+
+
+@dataclass
+class RetryResult:
+    """code is one of:
+      retrying          the run is queued again and continues from its notes
+      not_found         this user has no run with that id
+      still_working     already queued or running (for example Retry pressed twice)
+      already_finished  the run is successful or failed
+      not_retryable     waiting for something else, not for the AI
+    """
+    code: str

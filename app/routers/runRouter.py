@@ -26,6 +26,11 @@ async def cancel_run(run_id: int, user_id: int = Depends(current_user_id)):
     return await runController.cancel_run(user_id, run_id)
 
 
+@router.post("/runs/{run_id}/retry")
+async def retry_run(run_id: int, user_id: int = Depends(current_user_id)):
+    return await runController.retry_run(user_id, run_id)
+
+
 @router.get("/runs/{run_id}/events")
 async def watch_run(
     run_id: int,

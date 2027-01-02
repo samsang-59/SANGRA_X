@@ -24,9 +24,9 @@ OUTCOMES = {
 _tasks: set[asyncio.Task] = set()  # Python may drop a task that nothing points to
 
 
-def start(run_id: int) -> None:
+def start(run_id: int, opening: str | None = None) -> None:
     """Begin the run in the background and return at once."""
-    task = asyncio.create_task(run(run_id))
+    task = asyncio.create_task(run(run_id, opening))
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
 
@@ -47,7 +47,7 @@ async def recover() -> None:
         start(run_id)
 
 
-async def run(run_id: int) -> None:
+async def run(run_id: int, opening: str | None = None) -> None:
     job = await runRepo.start_run(run_id)  # queued -> running
     if job is None:
         return  # deleted, or already started
@@ -57,8 +57,8 @@ async def run(run_id: int) -> None:
         watcherService.notify(run_id)  # tell whoever is watching
 
     try:
-        await save("continuing after a server restart" if job["restart_count"]
-                   else "search started")
+        await save(opening or ("continuing after a server restart" if job["restart_count"]
+                               else "search started"))
         result = await searcherService.find_bug(
             run_id, job["bug_description"], Path(job["code_path"]) / "clean", on_step=save)
         status, wait_reason, message = OUTCOMES[result.code]

@@ -75,7 +75,7 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ### Tests
 
-`pytest` runs against a real PostgreSQL test database (75 tests across both features). For Feature 1:
+`pytest` runs against a real PostgreSQL test database (84 tests across both features). For Feature 1:
 
 | Area | Covered |
 |---|---|
@@ -134,6 +134,12 @@ It asks `GET /runs/current` when it opens. One user has at most one run, so noth
 
 Debugging by hand: stopping the server mid-search showed that the screen froze without saying so. The development proxy kept the browser's connection open after the server died. It now closes it, so the screen says it is reconnecting and carries on by itself.
 
+### Retry after the AI was unreachable
+
+`POST /runs/{id}/retry` puts the run back to `queued`, and the searcher continues from its saved notes. Calls already used still count. It works only on your own run while it waits for the AI. One SQL statement checks and changes the status, so two presses start it once.
+
+The server does not check the providers first. Listing a provider's models can succeed while a real call still fails, so the retry itself is the test.
+
 ### Cancel a waiting run
 
 `POST /runs/{id}/cancel` deletes the run and its folder. It works only on your own run while it is waiting. The check and the delete are one SQL statement, so the status cannot change in between. A queued or running run gets `409`, a finished one gets `409`, and someone else's gets `404`. Stopping a run that is working comes later.
@@ -151,7 +157,7 @@ Also tried by hand: stopping the server mid-search, closing the browser mid-sear
 
 ### Not built yet
 
-Login (a temporary user is used), the test writer, judge and fixer agents, and the retry and add-details actions for a waiting run. See the [roadmap](docs/Roadmap.md).
+Login (a temporary user is used), the test writer, judge and fixer agents, and adding details to a run that is waiting for them. See the [roadmap](docs/Roadmap.md).
 
 ## Design documents
 

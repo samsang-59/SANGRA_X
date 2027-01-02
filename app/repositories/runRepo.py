@@ -80,6 +80,21 @@ async def delete_waiting_run(run_id: int, user_id: int) -> str | None:
             run_id, user_id)
 
 
+async def requeue_run(run_id: int, user_id: int) -> bool:
+    """waiting (AI not answering) -> queued, for this user's run only.
+
+    One statement checks and changes, so of two Retry presses only one wins.
+    """
+    async with db.pool.acquire() as conn:
+        result = await conn.execute(
+            """UPDATE runs SET status = 'queued', wait_reason = NULL,
+                   waiting_since = NULL, expires_at = NULL
+               WHERE id = $1 AND user_id = $2
+                 AND status = 'waiting' AND wait_reason = 'ai_unavailable'""",
+            run_id, user_id)
+    return result == "UPDATE 1"
+
+
 async def start_run(run_id: int) -> dict | None:
     """queued -> running. Returns the job, or None if not queued."""
     async with db.pool.acquire() as conn:

@@ -13,7 +13,7 @@ from pathlib import Path
 from app import config
 from app.repositories import runRepo
 from app.services import directorService
-from app.models.runModel import CancelResult, SubmitResult
+from app.models.runModel import CancelResult, RetryResult, SubmitResult
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +137,23 @@ async def cancel_run(user_id: int, run_id: int) -> CancelResult:
     if run["status"] in ("queued", "running"):
         return CancelResult("still_working")
     return CancelResult("already_finished")
+
+
+async def retry_run(user_id: int, run_id: int) -> RetryResult:
+    """Try again a run that stopped because no AI provider answered."""
+    if await runRepo.requeue_run(run_id, user_id):
+        directorService.start(run_id, "trying the AI again")
+        return RetryResult("retrying")
+
+    # Nothing changed. Find out why, to tell the user.
+    run = await runRepo.get_open_run(user_id)
+    if run is None or run["id"] != run_id:
+        return RetryResult("not_found")  # also for another user's run
+    if run["status"] in ("queued", "running"):
+        return RetryResult("still_working")
+    if run["status"] == "waiting":
+        return RetryResult("not_retryable")
+    return RetryResult("already_finished")
 
 
 async def current_run(user_id: int) -> dict | None:

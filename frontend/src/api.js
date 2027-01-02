@@ -36,9 +36,14 @@ export async function currentRun() {
   }
 }
 
-export async function cancelRun(runId) {
+export const cancelRun = (runId) => post(`/runs/${runId}/cancel`);
+
+export const retryRun = (runId) => post(`/runs/${runId}/retry`);
+
+// {} if the server did it, else the message to show.
+async function post(url) {
   try {
-    const response = await fetch(`/runs/${runId}/cancel`, { method: "POST" });
+    const response = await fetch(url, { method: "POST" });
     if (response.ok) return {};
     const body = await response.json().catch(() => ({}));
     return { message: typeof body.detail === "string" ? sentence(body.detail) : OFFLINE };

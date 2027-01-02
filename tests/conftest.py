@@ -16,7 +16,7 @@ async def clean_database(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RUNS_DIR", tmp_path / "runs")
     config.RUNS_DIR.mkdir()
     # submitting must not start a real search (it would call the real AI)
-    monkeypatch.setattr(directorService, "start", lambda run_id: None)
+    monkeypatch.setattr(directorService, "start", lambda run_id, opening=None: None)
     await db.connect(TEST_URL)
     async with db.pool.acquire() as conn:
         await conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")

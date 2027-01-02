@@ -16,6 +16,7 @@ ERRORS = {
     "not_maven": (400, "no pom.xml: only Java Maven projects are supported"),
     "not_found": (404, "run not found"),
     "still_working": (409, "the run is still working; try again when it stops"),
+    "not_retryable": (409, "this run is not waiting for the AI, so there is nothing to retry"),
     "already_finished": (409, "this run has already finished; you can start a new one"),
 }
 
@@ -38,6 +39,14 @@ async def cancel_run(user_id: int, run_id: int):
     result = await runService.cancel_run(user_id, run_id)
     if result.code == "cancelled":
         return {"runId": run_id, "status": "cancelled"}
+    status, message = ERRORS[result.code]
+    raise HTTPException(status, message)
+
+
+async def retry_run(user_id: int, run_id: int):
+    result = await runService.retry_run(user_id, run_id)
+    if result.code == "retrying":
+        return {"runId": run_id, "status": "queued"}
     status, message = ERRORS[result.code]
     raise HTTPException(status, message)
 

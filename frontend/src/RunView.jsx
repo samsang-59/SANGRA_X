@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cancelRun, watchRun } from "./api.js";
+import { cancelRun, retryRun, watchRun } from "./api.js";
 
 const TITLES = {
   queued: "Starting the search",
@@ -11,7 +11,7 @@ const TITLES = {
 
 const HINTS = {
   more_details: "Adding details isn't built yet. Cancel this run and submit again with a fuller description.",
-  ai_unavailable: "Retry isn't built yet. Cancel this run and submit again in a few minutes.",
+  ai_unavailable: "Press Retry to continue from where it stopped. If it fails again, wait a few minutes.",
   successful: "Writing a test that proves the bug comes next in the build, so the run stops here for now.",
 };
 
@@ -19,6 +19,7 @@ export default function RunView({ run, onStatus, onGone, onNewBug }) {
   const [steps, setSteps] = useState({}); // step number -> message, so nothing shows twice
   const [linked, setLinked] = useState(true);
   const [problem, setProblem] = useState("");
+  const [attempt, setAttempt] = useState(0); // goes up on Retry, to watch the run again
 
   useEffect(() => {
     setSteps({});
@@ -28,12 +29,20 @@ export default function RunView({ run, onStatus, onGone, onNewBug }) {
         status === "cancelled" ? onGone() : onStatus(status, waitReason),
       onLink: setLinked,
     });
-  }, [run.runId]);
+  }, [run.runId, attempt]);
 
   async function cancel() {
     const { message } = await cancelRun(run.runId);
     if (message) setProblem(message);
     else onGone();
+  }
+
+  async function retry() {
+    setProblem("");
+    const { message } = await retryRun(run.runId);
+    if (message) return setProblem(message);
+    onStatus("queued", null);
+    setAttempt((n) => n + 1);
   }
 
   const working = run.status === "queued" || run.status === "running";
@@ -54,6 +63,7 @@ export default function RunView({ run, onStatus, onGone, onNewBug }) {
       {problem && <p className="error" role="alert">{problem}</p>}
 
       <div className="actions">
+        {run.waitReason === "ai_unavailable" && <button onClick={retry}>Retry</button>}
         {run.status === "waiting" && <button className="danger" onClick={cancel}>Cancel run</button>}
         {(run.status === "successful" || run.status === "failed") && (
           <button onClick={onNewBug}>Submit another bug</button>
