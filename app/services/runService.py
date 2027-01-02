@@ -2,8 +2,6 @@
 
 No HTTP, no SQL. Return a SubmitResult (see models/runModel.py).
 """
-import logging
-import os
 import shutil
 import stat
 import tempfile
@@ -11,26 +9,10 @@ import zipfile
 from pathlib import Path
 
 from app import config
+from app.files import remove_folder
 from app.repositories import runRepo
 from app.services import directorService
 from app.models.runModel import CancelResult, RetryResult, SubmitResult
-
-log = logging.getLogger(__name__)
-
-
-def _remove_folder(folder) -> None:
-    """Delete a folder, even if it is read-only (OneDrive on Windows does that)."""
-    def make_writable_and_retry(func, path, _error):
-        try:
-            os.chmod(os.path.dirname(path), stat.S_IRWXU)
-            os.chmod(path, stat.S_IRWXU)
-            func(path)
-        except OSError:
-            log.warning("could not delete %s", path)  # never fail silently
-
-    if Path(folder).exists():
-        shutil.rmtree(folder, onexc=make_writable_and_retry)
-
 
 def _unzip(zip_path: Path, dest: Path) -> str | None:
     """Unzip safely into dest. Return an error code, or None if all went well."""
@@ -107,14 +89,14 @@ async def submit_bug(user_id: int, zip_path: Path, bug_description: str,
         if run_id is None:  # another request got there first
             return SubmitResult("run_active")
         if run:  # the new run is saved, so the old folder can go
-            _remove_folder(run["code_path"])
+            remove_folder(run["code_path"])
 
         target = config.RUNS_DIR / str(run_id) / "clean"
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(project, target)
         except Exception:  # undo, so the user is not left blocked
-            _remove_folder(target.parent)
+            remove_folder(target.parent)
             await runRepo.delete_run(run_id)
             raise
         directorService.start(run_id)  # do not wait for it
@@ -127,7 +109,7 @@ async def cancel_run(user_id: int, run_id: int) -> CancelResult:
     """Cancel a waiting run: delete the row first, then the folder it pointed to."""
     folder = await runRepo.delete_waiting_run(run_id, user_id)
     if folder:
-        _remove_folder(folder)
+        remove_folder(folder)
         return CancelResult("cancelled")
 
     # Nothing was deleted. Find out why, to tell the user.

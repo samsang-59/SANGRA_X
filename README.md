@@ -75,7 +75,7 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ### Tests
 
-`pytest` runs against a real PostgreSQL test database (84 tests across both features). For Feature 1:
+`pytest` runs against a real PostgreSQL test database (96 tests). For Feature 1:
 
 | Area | Covered |
 |---|---|
@@ -154,6 +154,25 @@ A test with a planted bug (an integer division two calls away from the symptom) 
 `python -m scripts.try_searcher` repeats the experiment.
 
 Also tried by hand: stopping the server mid-search, closing the browser mid-search (the run carries on), and refusing all three providers with wrong keys (the run waits instead of failing). A wrong file or function name from the AI is covered by tests with a fake AI.
+
+## Feature 3, bug test (in progress)
+
+### Running unknown code safely
+
+A user's tests are unknown code, so Maven runs only inside throw-away Docker containers.
+
+| Container | Internet | It sees |
+|---|---|---|
+| Download libraries | On | Only `pom.xml` and one empty class of ours |
+| Run tests | Off | A copy of the project and the downloaded libraries |
+
+Each container gets 1 CPU core, 1 GB of memory and a timer, and is removed afterwards. Libraries are kept in a separate folder for each run, so one project cannot poison another's.
+
+**Known limit:** a crafted `pom.xml` can make Maven load add-ons during the download, while the internet is on. Closing this means allowing only the official Maven repository, which is not built yet.
+
+The first real run failed offline: Maven's test plugin skips downloading its test runner when no class name looks like a test. The download step's empty class is therefore named `SangraxWarmupTest`. Tests with a fake container could not have caught this.
+
+`python -m scripts.try_maven project.zip` tries both containers by hand. The agent does not call them yet.
 
 ### Not built yet
 

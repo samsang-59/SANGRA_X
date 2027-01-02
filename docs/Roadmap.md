@@ -43,7 +43,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 **Done when:** the screen shows the suspicious place for a bug you planted.
 
 ### Feature 3: Bug test
-- [ ] Run Maven tests in a container (time, CPU, memory limits)
+- [x] Run Maven tests in a container (time, CPU, memory limits)
 - [ ] Baseline: run the existing tests
 - [ ] Test writer writes the bug test
 - [ ] Approve or reject the test

@@ -32,3 +32,11 @@ AI_REST_SECONDS = 5 * 60   # a provider we gave up on is skipped this long
 
 MAX_RESTARTS = 2  # a run cut off by more server restarts than this is failed
 PING_SECONDS = 20  # live steps: send something at least this often (CN_Design.md)
+
+# Test containers (OS_Design.md)
+MAVEN_IMAGE = os.getenv("MAVEN_IMAGE", "maven:3.9-eclipse-temurin-21")
+TEST_SLOTS = 3                  # containers running at once
+CONTAINER_CPUS = "1"
+CONTAINER_MEMORY = "1g"
+DOWNLOAD_TIMEOUT_SECONDS = 5 * 60
+BASELINE_TIMEOUT_SECONDS = 5 * 60
