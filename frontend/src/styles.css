@@ -75,3 +75,5 @@ button.danger { background: var(--bad); border-color: var(--bad); }
   .steps li { padding: 0 0 0 18px; white-space: nowrap; font-size: 14px; }
   .steps li::after { display: none; }
 }
+
+.log li { white-space: pre-wrap; }

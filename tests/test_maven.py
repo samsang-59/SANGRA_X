@@ -70,9 +70,12 @@ async def test_what_can_go_wrong(run_dir, monkeypatch, box, code):
     assert (await mavenService.run_tests(run_dir)).code == code
 
 
-async def test_a_library_that_cannot_be_fetched(run_dir, monkeypatch):
-    fake_box(monkeypatch, exit_code=1, output="[ERROR] Could not resolve dependencies")
-    assert (await mavenService.download(run_dir)).code == "download_failed"
+@pytest.mark.parametrize("output, code", [
+    ("[ERROR] Could not transfer artifact a:b from central", "download_failed"),
+    ("[ERROR] Could not find artifact a:wrong-name in central", "build_failed")])
+async def test_network_trouble_and_a_wrong_library_differ(run_dir, monkeypatch, output, code):
+    fake_box(monkeypatch, exit_code=1, output=output)
+    assert (await mavenService.download(run_dir)).code == code
 
 
 def test_the_box_is_limited_and_has_no_network_for_tests(tmp_path):

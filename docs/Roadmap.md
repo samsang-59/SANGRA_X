@@ -44,7 +44,7 @@ The steps inside each feature are a first plan. We adjust them when we reach the
 
 ### Feature 3: Bug test
 - [x] Run Maven tests in a container (time, CPU, memory limits)
-- [ ] Baseline: run the existing tests
+- [x] Baseline: run the existing tests
 - [ ] Test writer writes the bug test
 - [ ] Approve or reject the test
 - [ ] Run it on the old code; judge the result, you decide

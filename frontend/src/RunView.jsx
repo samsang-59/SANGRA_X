@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { cancelRun, retryRun, watchRun } from "./api.js";
 
 const TITLES = {
-  queued: "Starting the search",
-  running: "Searching your code",
+  queued: "Waiting to start",
+  running: "Working on your run",
   successful: "Search finished",
   failed: "The run failed",
   waiting: "Waiting for you",
 };
 
 const HINTS = {
+  setup_failed: "This was not caused by your code. Press Retry to continue.",
   more_details: "Adding details isn't built yet. Cancel this run and submit again with a fuller description.",
   ai_unavailable: "Press Retry to continue from where it stopped. If it fails again, wait a few minutes.",
   successful: "Writing a test that proves the bug comes next in the build, so the run stops here for now.",
@@ -63,7 +64,8 @@ export default function RunView({ run, onStatus, onGone, onNewBug }) {
       {problem && <p className="error" role="alert">{problem}</p>}
 
       <div className="actions">
-        {run.waitReason === "ai_unavailable" && <button onClick={retry}>Retry</button>}
+        {["ai_unavailable", "setup_failed"].includes(run.waitReason) &&
+          <button onClick={retry}>Retry</button>}
         {run.status === "waiting" && <button className="danger" onClick={cancel}>Cancel run</button>}
         {(run.status === "successful" || run.status === "failed") && (
           <button onClick={onNewBug}>Submit another bug</button>

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from app import config
 from app.repositories import runRepo, stepRepo
-from app.services import searcherService, watcherService
+from app.sandbox import containers
+from app.services import baselineService, searcherService, watcherService
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ async def stop_all() -> None:
 
 async def recover() -> None:
     """Server just started: pick up the runs it was cut off from."""
+    await containers.remove_leftovers()
     to_start, failed = await runRepo.recover_runs(config.MAX_RESTARTS)
     for run_id in failed:
         await stepRepo.add_step(run_id, "the server restarted too many times; start a new run")
@@ -58,10 +60,16 @@ async def run(run_id: int, opening: str | None = None) -> None:
 
     try:
         await save(opening or ("continuing after a server restart" if job["restart_count"]
-                               else "search started"))
-        result = await searcherService.find_bug(
-            run_id, job["bug_description"], Path(job["code_path"]) / "clean", on_step=save)
-        status, wait_reason, message = OUTCOMES[result.code]
+                               else "run started"))
+        run_dir = Path(job["code_path"])
+        ended = await baselineService.prepare(run_id, run_dir, save)
+        if ended:
+            status, wait_reason, message = ended
+        else:
+            await save("searching your code")
+            result = await searcherService.find_bug(
+                run_id, job["bug_description"], run_dir / "clean", on_step=save)
+            status, wait_reason, message = OUTCOMES[result.code]
     except Exception:  # never leave a run "running" for ever
         log.exception("run %s failed", run_id)
         status, wait_reason, message = "failed", None, "something went wrong on our side"

@@ -38,6 +38,11 @@ async def test_a_run_waiting_for_the_ai_is_queued_again():
     assert await status_of(run_id) == "queued"
 
 
+async def test_a_run_waiting_for_setup_is_queued_again():
+    run_id = await make_run("waiting", "setup_failed")
+    assert (await retry(run_id)).status_code == 200
+
+
 async def test_pressing_twice_starts_it_once(monkeypatch):
     started = []
     monkeypatch.setattr(directorService, "start", lambda *args: started.append(args))
@@ -89,4 +94,4 @@ async def test_the_search_continues_with_its_notes(monkeypatch):
     await asyncio.gather(*directorService._tasks)
 
     assert "searched for 'class'" in prompts[-1]  # it did not begin again
-    assert "trying the AI again" in await stepRepo.get_steps(run_id)
+    assert "trying again" in await stepRepo.get_steps(run_id)

@@ -36,6 +36,6 @@ class RetryResult:
       not_found         this user has no run with that id
       still_working     already queued or running (for example Retry pressed twice)
       already_finished  the run is successful or failed
-      not_retryable     waiting for something else, not for the AI
+      not_retryable     waiting for something that only the user can give
     """
     code: str

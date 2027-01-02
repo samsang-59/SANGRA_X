@@ -23,6 +23,20 @@ If your database was created before the `search_memory` column existed, add it o
 docker compose exec db psql -U agent -d codeagent -c "ALTER TABLE runs ADD COLUMN IF NOT EXISTS search_memory JSONB NOT NULL DEFAULT '{}'"
 ```
 
+If your database was created before the baseline step, allow the new wait reason once:
+
+```bash
+docker compose exec db psql -U agent -d codeagent -c "ALTER TABLE runs DROP CONSTRAINT runs_wait_reason_check, ADD CONSTRAINT runs_wait_reason_check CHECK (wait_reason IN ('test_approval','fix_approval','more_details','ai_unavailable','setup_failed'))"
+```
+
+## Test containers
+
+The agent runs each project in Docker. Download the image once (large), so the first run does not time out:
+
+```bash
+docker pull maven:3.9-eclipse-temurin-21
+```
+
 ## AI keys
 
 Create a file named `.env` in the project folder. It is ignored by git; never commit it.

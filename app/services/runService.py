@@ -122,9 +122,9 @@ async def cancel_run(user_id: int, run_id: int) -> CancelResult:
 
 
 async def retry_run(user_id: int, run_id: int) -> RetryResult:
-    """Try again a run that stopped because no AI provider answered."""
+    """Try again a run that stopped for a reason outside the project."""
     if await runRepo.requeue_run(run_id, user_id):
-        directorService.start(run_id, "trying the AI again")
+        directorService.start(run_id, "trying again")
         return RetryResult("retrying")
 
     # Nothing changed. Find out why, to tell the user.

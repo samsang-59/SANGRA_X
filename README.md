@@ -75,7 +75,7 @@ Fields: `project` (ZIP), `bug_description`, `confirm_replace` (default `false`).
 
 ### Tests
 
-`pytest` runs against a real PostgreSQL test database (96 tests). For Feature 1:
+`pytest` runs against a real PostgreSQL test database (108 tests). For Feature 1:
 
 | Area | Covered |
 |---|---|
@@ -172,7 +172,19 @@ Each container gets 1 CPU core, 1 GB of memory and a timer, and is removed after
 
 The first real run failed offline: Maven's test plugin skips downloading its test runner when no class name looks like a test. The download step's empty class is therefore named `SangraxWarmupTest`. Tests with a fake container could not have caught this.
 
-`python -m scripts.try_maven project.zip` tries both containers by hand. The agent does not call them yet.
+`python -m scripts.try_maven project.zip` tries both containers by hand.
+
+### The baseline
+
+Before any AI call, a run downloads the libraries and runs the project's own tests. The results and the time taken are saved, so a restart or a retry does not repeat it.
+
+| What happens | The run |
+|---|---|
+| Tests pass, some already fail, or there are none | Goes on. Old failures are noted, not fixed |
+| The project does not compile, Maven cannot read it, or the tests are too slow or too big | Stops (`failed`), with the reason |
+| The libraries cannot be transferred, or Docker is unavailable | Waits, with a Retry button |
+
+No AI call is spent on a project that cannot run.
 
 ### Not built yet
 

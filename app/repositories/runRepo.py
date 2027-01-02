@@ -81,7 +81,7 @@ async def delete_waiting_run(run_id: int, user_id: int) -> str | None:
 
 
 async def requeue_run(run_id: int, user_id: int) -> bool:
-    """waiting (AI not answering) -> queued, for this user's run only.
+    """waiting (for a problem outside the project) -> queued, for this user's run only.
 
     One statement checks and changes, so of two Retry presses only one wins.
     """
@@ -90,7 +90,7 @@ async def requeue_run(run_id: int, user_id: int) -> bool:
             """UPDATE runs SET status = 'queued', wait_reason = NULL,
                    waiting_since = NULL, expires_at = NULL
                WHERE id = $1 AND user_id = $2
-                 AND status = 'waiting' AND wait_reason = 'ai_unavailable'""",
+                 AND status = 'waiting' AND wait_reason IN ('ai_unavailable', 'setup_failed')""",
             run_id, user_id)
     return result == "UPDATE 1"
 
@@ -114,6 +114,19 @@ async def end_run(run_id: int, status: str, wait_reason: str | None = None) -> N
                    expires_at = CASE WHEN $2 = 'waiting' THEN now() + interval '4 hours' END
                WHERE id = $1 AND status = 'running'""",
             run_id, status, wait_reason)
+
+
+async def get_baseline(run_id: int) -> dict | None:
+    async with db.pool.acquire() as conn:
+        text = await conn.fetchval("SELECT baseline_result FROM runs WHERE id = $1", run_id)
+    return json.loads(text) if text else None
+
+
+async def save_baseline(run_id: int, result: dict) -> None:
+    async with db.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE runs SET baseline_result = $2::jsonb WHERE id = $1",
+            run_id, json.dumps(result))
 
 
 async def get_search_memory(run_id: int) -> dict:

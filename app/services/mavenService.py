@@ -4,7 +4,6 @@
   run_tests  internet OFF, a copy of the code    -> reads the test reports
 """
 import asyncio
-import re
 import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -86,7 +85,7 @@ async def download(run_dir: Path) -> MavenResult:
     try:
         async with _slots:
             run = await containers.run(
-                MVN + ["test"], {"/work": box, "/m2": repo},
+                MVN + ["-U", "test"], {"/work": box, "/m2": repo},
                 network=True, timeout=config.DOWNLOAD_TIMEOUT_SECONDS)
     finally:
         remove_folder(box)
@@ -94,8 +93,9 @@ async def download(run_dir: Path) -> MavenResult:
     if problem:
         return problem
     if run.exit_code != 0:
-        # "Non-resolvable" / "Could not resolve": the network or a wrong library name
-        unreachable = re.search(r"Could not (resolve|transfer)|Non-resolvable", run.output)
+        # "Could not transfer": the network. A wrong library name says "Could not find"
+        # instead, and trying again would not help.
+        unreachable = "Could not transfer" in run.output
         return MavenResult("download_failed" if unreachable else "build_failed",
                            seconds=run.seconds, detail=_error_lines(run.output))
     return MavenResult("ready", seconds=run.seconds)

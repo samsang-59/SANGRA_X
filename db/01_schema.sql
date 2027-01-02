@@ -10,7 +10,7 @@ CREATE TABLE runs (
     status           TEXT NOT NULL CHECK (status IN
                        ('queued','running','waiting','successful','failed')),
     wait_reason      TEXT CHECK (wait_reason IN
-                       ('test_approval','fix_approval','more_details','ai_unavailable')),
+                       ('test_approval','fix_approval','more_details','ai_unavailable','setup_failed')),
     last_step_done   TEXT,
     fix_tries        INT NOT NULL DEFAULT 0,
     test_tries       INT NOT NULL DEFAULT 0,

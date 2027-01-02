@@ -36,7 +36,7 @@ async def test_result_sets_status_and_steps(monkeypatch, code):
     run = await row()
     assert (run["status"], run["wait_reason"]) == (status, wait_reason)
     assert (run["expires_at"] is not None) == (status == "waiting")
-    assert await stepRepo.get_steps(run_id) == ["search started", "read A.java", message]
+    assert await stepRepo.get_steps(run_id) == ["run started", "searching your code", "read A.java", message]
 
 
 async def test_a_crash_marks_the_run_failed(monkeypatch):
@@ -53,7 +53,7 @@ async def test_a_run_is_started_only_once(monkeypatch):
     run_id = await runRepo.create_run(1, "bug", config.RUNS_DIR)
     await directorService.run(run_id)
     await directorService.run(run_id)
-    assert len(await stepRepo.get_steps(run_id)) == 3
+    assert len(await stepRepo.get_steps(run_id)) == 4
 
 
 async def test_submit_replies_before_the_search_ends(monkeypatch):

@@ -71,6 +71,20 @@ def _run(name: str, args: list[str], timeout: int) -> ContainerRun:
             _docker("rm", "-f", name)
 
 
+def _remove_leftovers() -> None:
+    try:
+        ids = _docker("ps", "-aq", "--filter", f"label={LABEL}").split()
+        if ids:
+            _docker("rm", "-f", *ids)
+    except (OSError, subprocess.TimeoutExpired):  # no Docker: nothing can be running
+        pass
+
+
+async def remove_leftovers() -> None:
+    """After a crash or restart, stop containers nobody is waiting for."""
+    await asyncio.to_thread(_remove_leftovers)
+
+
 async def run(command: list[str], mounts: dict[str, Path], network: bool,
               timeout: int) -> ContainerRun:
     """Runs in a thread, so the server keeps serving (works on Windows too)."""
